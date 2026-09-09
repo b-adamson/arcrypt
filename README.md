@@ -1,5 +1,7 @@
 # ARCRYPT
 
+**We're entering alpha.** Everything below describes the deprecated preview edition.
+
 **Join us at [arcrypt.bid](https://arcrypt.bid)**
 
 ARCRYPT is an upcoming sealed-bid auction platform on Solana. It lets sellers auction tokens, NFTs, or metadata-only assets without exposing competing bids on-chain, helping prevent front-running, MEV, and other forms of bid leakage. Bid amounts are processed privately through Arcium MPC, while settlement still happens transparently on Solana. For the first time ever we leverage UMBRA to conceal committed bid escrows on chain, as well as hiding the same bid amount transmitted to Arcium MXE. 
