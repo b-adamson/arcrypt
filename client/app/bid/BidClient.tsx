@@ -130,7 +130,7 @@ export default function BidPageClient({ auctionPk }: { auctionPk: string | null 
         }`
       : null;
 
-  const outcomeText = !auctionData ? "Loading..." : !connected ? (auctionEnded ? "Auction ended — connect wallet to see results" : "Connect wallet to see outcome") : !auctionEnded ? "Auction in progress" : !isResolved && hasNoBids ? "Auction ended — creator can reclaim unsold item" : isResolved ? (winnerNow ? (winnerClaimed ? "You won the auction — settled" : "You won the auction") : isCreator ? "Auction resolved — settlement pending" : canClaimRefund ? "You lost the auction — refund available" : "You lost the auction — no refund to claim") : "Auction ended — winner pending";
+  const outcomeText = !auctionData ? "Loading..." : !connected ? (auctionEnded ? "Auction ended. Connect wallet to see results" : "Connect wallet to see outcome") : !auctionEnded ? "Auction in progress" : !isResolved && hasNoBids ? "Auction ended. Creator can reclaim unsold item" : isResolved ? (winnerNow ? (winnerClaimed ? "You won the auction. Settled" : "You won the auction") : isCreator ? "Auction resolved. Settlement pending" : canClaimRefund ? "You lost the auction. Refund available" : "You lost the auction. No refund to claim") : "Auction ended. Winner pending";
   const panelClass = "mt-6 overflow-hidden border border-[var(--accent)] bg-[var(--surface)] p-6 shadow-none";
   const buttonBase = "inline-flex items-center justify-center border px-4 py-3 text-sm font-semibold transition duration-200 ease-out focus:outline-none focus:ring-1 focus:ring-[var(--accent)]/50 disabled:cursor-not-allowed disabled:opacity-40";
   const buttonPrimary = `${buttonBase} border-[var(--accent)] bg-[var(--accent)] text-black hover:opacity-95 hover:-translate-y-0.5`;

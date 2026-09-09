@@ -476,6 +476,8 @@ function formatMMSS(totalSecs: number) {
 
 function FlashLotCard({ lot, index }: { lot: FlashLot; index: number }) {
   const [secs, setSecs] = useState(lot.startSecs);
+  const [bidCount, setBidCount] = useState(lot.bids);
+  const [flash, setFlash] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -483,6 +485,21 @@ function FlashLotCard({ lot, index }: { lot: FlashLot; index: number }) {
     }, 1000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let timeout: number;
+    const scheduleNext = () => {
+      const delay = 1200 + Math.random() * 2800;
+      timeout = window.setTimeout(() => {
+        setBidCount((c) => c + 1);
+        setFlash(true);
+        window.setTimeout(() => setFlash(false), 500);
+        scheduleNext();
+      }, delay);
+    };
+    scheduleNext();
+    return () => window.clearTimeout(timeout);
   }, []);
 
   const closing = secs <= 120;
@@ -514,7 +531,9 @@ function FlashLotCard({ lot, index }: { lot: FlashLot; index: number }) {
       <div className="mt-3 flex items-end justify-between border-t border-[var(--line)] pt-3">
         <div>
           <div className="text-[9px] uppercase tracking-[0.2em] text-[var(--muted)]">Sealed bids</div>
-          <div className="mt-0.5 font-mono text-sm text-[var(--foreground)]">{lot.bids}</div>
+          <div className={`mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)] ${flash ? "pulse-accent" : ""}`}>
+            {bidCount}
+          </div>
         </div>
         <div>
           <div className="text-[9px] uppercase tracking-[0.2em] text-[var(--muted)]">Last comp</div>
@@ -778,297 +797,6 @@ function Eyebrow({ n, label }: { n: string; label: string }) {
   );
 }
 
-const flowSteps: { n: string; title: string; body: string }[] = [
-  {
-    n: "01",
-    title: "Fund a shielded balance",
-    body: "You move USDC into an Umbra encrypted token account. From the outside, it's just a balance, nobody can see what's inside it.",
-  },
-  {
-    n: "02",
-    title: "Encrypt and submit your bid",
-    body: "Your bid amount is encrypted client-side against Umbra's MXE before it ever touches the network. The plaintext number never exists on-chain.",
-  },
-  {
-    n: "03",
-    title: "Escrow, sealed",
-    body: "ARCRYPT CPIs into Umbra to lock your funds inside its shielded pool. The escrow account itself is hidden, not just the amount, the fact that it holds a bid at all.",
-  },
-  {
-    n: "04",
-    title: "Ranked without being read",
-    body: "When the auction closes, ciphertexts are compared inside Arcium's MPC network, split across nodes so no single party ever reconstructs a bid.",
-  },
-  {
-    n: "05",
-    title: "One reveal, ever",
-    body: "Only the winner and the clearing price are published. Every losing bid stays exactly as private as it started.",
-  },
-];
-
-type DiagramBoxId =
-  | "start"
-  | "encryptUmbra"
-  | "crank"
-  | "placeBid"
-  | "umbraDeposit"
-  | "placeEncBid"
-  | "submitEncBid"
-  | "depositCallback"
-  | "mxeDeposit"
-  | "mxeReencrypt"
-  | "mxeLedger";
-
-const diagramSteps: {
-  title: string;
-  body: string;
-  boxes: DiagramBoxId[];
-  cpi?: boolean;
-}[] = [
-  {
-    title: "Register and fund",
-    body: "The client automatically registers an Umbra Encrypted Token Account (ETA) and funds it. This shielded balance is what every bid draws from.",
-    boxes: ["start"],
-  },
-  {
-    title: "Encrypt for Umbra",
-    body: "The bid amount is encrypted so that only Umbra's MXE can decrypt it: bid = Enc_UMBRA(amount). ARCRYPT's own program never sees the plaintext.",
-    boxes: ["encryptUmbra"],
-  },
-  {
-    title: "CPI into Umbra's deposit",
-    body: "ARCRYPT's place_bid instruction CPIs straight across into Umbra's deposit instruction, handing over the encrypted bid, vault address, and ETA.",
-    boxes: ["placeBid", "umbraDeposit"],
-    cpi: true,
-  },
-  {
-    title: "Umbra's MXE takes over",
-    body: "Umbra's own deposit instruction hands the encrypted bid to its MXE, which moves the decrypted amount into the vault's derived ETA.",
-    boxes: ["umbraDeposit", "mxeDeposit"],
-  },
-  {
-    title: "Re-encrypted for ARCRYPT",
-    body: "Inside the same MXE, that amount is re-encrypted so only ARCRYPT's MXE can read it: bid = Enc_ARCRYPT(amount).",
-    boxes: ["mxeDeposit", "mxeReencrypt"],
-  },
-  {
-    title: "Umbra CPIs back",
-    body: "Umbra's deposit_callback CPIs back into ARCRYPT's own program, calling submit_encrypted_bid and writing temp.bid / temp.ETA.",
-    boxes: ["mxeReencrypt", "depositCallback", "submitEncBid"],
-    cpi: true,
-  },
-  {
-    title: "Back to placeEncryptedBid",
-    body: "The confirmed bid is routed back down to the client's placeEncryptedBid call.",
-    boxes: ["submitEncBid", "crank"],
-  },
-  {
-    title: "Cranked into a temp account",
-    body: "The cranked placeEncryptedBid call is picked up by ARCRYPT's place_encrypted_bid instruction.",
-    boxes: ["crank", "placeEncBid"],
-  },
-  {
-    title: "ARCRYPT updates its ledger",
-    body: "ARCRYPT's own MXE decrypts the ciphertext and updates its internal bid ledger. The amount was never plaintext outside an MXE, and never visible in either program's on-chain state.",
-    boxes: ["placeEncBid", "mxeLedger"],
-  },
-];
-
-type BoxDef = {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  tag?: string;
-  tagPos?: "above" | "below";
-  lines: string[];
-};
-
-const BOX_DEFS: Record<DiagramBoxId, BoxDef> = {
-  mxeLedger: { x: 90, y: 155, w: 200, h: 55, tag: "place_encrypted_bid", tagPos: "above", lines: ["update internal bid ledger"] },
-  mxeReencrypt: { x: 435, y: 170, w: 150, h: 50, lines: ["bid =", "Enc_ARCRYPT(amount)"] },
-  mxeDeposit: { x: 605, y: 150, w: 150, h: 75, tag: "deposit", tagPos: "above", lines: ["decrypted amount", "moves to vault_address", "derived ETA"] },
-
-  placeEncBid: { x: 60, y: 300, w: 150, h: 55, tag: "place_encrypted_bid", tagPos: "above", lines: ["bid, ETA"] },
-  submitEncBid: { x: 225, y: 300, w: 155, h: 55, tag: "submit_encrypted_bid", tagPos: "above", lines: ["temp.bid = bid", "temp.ETA = ETA"] },
-  depositCallback: { x: 435, y: 300, w: 165, h: 55, tag: "deposit_callback", tagPos: "above", lines: ["submit_encrypted_bid(bid,", "ETA)"] },
-  placeBid: { x: 60, y: 520, w: 195, h: 55, tag: "place_bid", tagPos: "above", lines: ["deposit(bid,", "vault_address, ETA)"] },
-  umbraDeposit: { x: 595, y: 520, w: 165, h: 55, tag: "deposit", tagPos: "above", lines: ["bid, vault_address, ETA"] },
-
-  encryptUmbra: { x: 60, y: 665, w: 300, h: 55, lines: ["bid = Enc_UMBRA(amount)", "createPlaceBid(bid, ETA)"] },
-  crank: { x: 60, y: 820, w: 300, h: 55, tag: "auto cranker", tagPos: "below", lines: ["placeEncryptedBid(bid, ETA)"] },
-  start: { x: 60, y: 915, w: 300, h: 65, tag: "start", tagPos: "above", lines: ["Automatically register an Umbra", "Encrypted Token Account (ETA)", "and fund it"] },
-};
-
-type ArrowDef = {
-  path: string;
-  cpi?: boolean;
-  label?: { x: number; y: number };
-  from: DiagramBoxId;
-  to: DiagramBoxId;
-};
-
-const ARROW_DEFS: ArrowDef[] = [
-  { from: "start", to: "encryptUmbra", path: "M 150 915 L 150 720" },
-  { from: "encryptUmbra", to: "placeBid", path: "M 150 665 L 150 575" },
-  { from: "crank", to: "placeEncBid", path: "M 290 820 L 290 400 L 135 355" },
-  { from: "submitEncBid", to: "crank", path: "M 300 355 L 390 355 L 390 847 L 360 847" },
-  { from: "placeEncBid", to: "mxeLedger", path: "M 135 300 L 135 240 L 190 210" },
-  {
-    from: "placeBid",
-    to: "umbraDeposit",
-    path: "M 255 547 L 595 547",
-    cpi: true,
-    label: { x: 425, y: 535 },
-  },
-  {
-    from: "depositCallback",
-    to: "submitEncBid",
-    path: "M 435 327 L 380 327",
-    cpi: true,
-    label: { x: 422, y: 315 },
-  },
-  { from: "umbraDeposit", to: "mxeDeposit", path: "M 677 520 L 680 225" },
-  { from: "mxeDeposit", to: "mxeReencrypt", path: "M 605 190 L 585 195" },
-  { from: "mxeReencrypt", to: "depositCallback", path: "M 500 220 L 470 300" },
-];
-
-function FlowchartDiagram() {
-  const [step, setStep] = useState(0);
-  const active = diagramSteps[step];
-  const isBoxActive = (id: DiagramBoxId) => active.boxes.includes(id);
-  const isArrowActive = (a: ArrowDef) =>
-    active.boxes.includes(a.from) && active.boxes.includes(a.to);
-
-  return (
-    <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
-      <div className="surface overflow-x-auto p-3 md:p-5">
-        <svg viewBox="0 0 780 1040" className="w-full min-w-[640px]" style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-          <defs>
-            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="var(--muted)" />
-            </marker>
-            <marker id="arrow-active" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)" />
-            </marker>
-            <marker id="arrow-cpi" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#22d3ee" />
-            </marker>
-          </defs>
-
-          {/* header */}
-          <text x="210" y="34" textAnchor="middle" fill="var(--foreground)" fontSize="20" fontWeight="800">ARCRYPT SIDE</text>
-          <text x="595" y="34" textAnchor="middle" fill="var(--foreground)" fontSize="20" fontWeight="800">UMBRA SIDE</text>
-
-          {/* outer frame + row dividers */}
-          <rect x="40" y="70" width="725" height="930" fill="none" stroke="var(--line-strong)" strokeWidth="1" />
-          <line x1="40" y1="255" x2="765" y2="255" stroke="var(--line)" strokeWidth="1" />
-          <line x1="40" y1="610" x2="765" y2="610" stroke="var(--line)" strokeWidth="1" />
-          <line x1="403" y1="70" x2="403" y2="1000" stroke="#a68a2c" strokeWidth="2" />
-
-          {/* row labels */}
-          <text x="20" y="165" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="700" letterSpacing="1" transform="rotate(-90 20 165)">ARCIUM MXE</text>
-          <text x="20" y="435" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="700" letterSpacing="1" transform="rotate(-90 20 435)">ANCHOR PROGRAM</text>
-          <text x="20" y="805" textAnchor="middle" fill="var(--muted)" fontSize="12" fontWeight="700" letterSpacing="1" transform="rotate(-90 20 805)">CLIENT</text>
-
-          {/* arrows (behind boxes) */}
-          {ARROW_DEFS.map((a, i) => {
-            const on = isArrowActive(a);
-            const stroke = on ? (a.cpi ? "#22d3ee" : "var(--accent)") : a.cpi ? "#22d3ee" : "var(--line-strong)";
-            const marker = on ? "url(#arrow-active)" : a.cpi ? "url(#arrow-cpi)" : "url(#arrow)";
-            return (
-              <g key={i} opacity={on ? 1 : a.cpi ? 0.55 : 0.45}>
-                <path
-                  d={a.path}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={a.cpi ? 3 : on ? 2 : 1.5}
-                  markerEnd={marker}
-                  className="transition-all duration-300"
-                />
-                {a.label ? (
-                  <text x={a.label.x} y={a.label.y} textAnchor="middle" fill="#22d3ee" fontSize="11" fontWeight="800" letterSpacing="1">
-                    CPI
-                  </text>
-                ) : null}
-              </g>
-            );
-          })}
-
-          {/* boxes */}
-          {(Object.entries(BOX_DEFS) as [DiagramBoxId, BoxDef][]).map(([id, b]) => {
-            const on = isBoxActive(id);
-            return (
-              <g key={id} className="transition-all duration-300">
-                {b.tag ? (
-                  <text
-                    x={b.x}
-                    y={b.tagPos === "below" ? b.y + b.h + 16 : b.y - 8}
-                    fill={on ? "var(--accent)" : "var(--muted)"}
-                    fontSize="10"
-                  >
-                    {b.tag}
-                  </text>
-                ) : null}
-                <rect
-                  x={b.x}
-                  y={b.y}
-                  width={b.w}
-                  height={b.h}
-                  fill={on ? "color-mix(in srgb, var(--accent) 12%, var(--surface))" : "var(--surface)"}
-                  stroke={on ? "var(--accent)" : "var(--line-strong)"}
-                  strokeWidth={on ? 2 : 1}
-                  className="transition-all duration-300"
-                />
-                {b.lines.map((line, i) => (
-                  <text
-                    key={i}
-                    x={b.x + b.w / 2}
-                    y={b.y + b.h / 2 - ((b.lines.length - 1) * 12) / 2 + i * 12 + 4}
-                    textAnchor="middle"
-                    fill={on ? "var(--foreground)" : "var(--muted)"}
-                    fontSize="10.5"
-                  >
-                    {line}
-                  </text>
-                ))}
-              </g>
-            );
-          })}
-
-          <text x="40" y="1022" fill="var(--muted)" fontSize="10.5">
-            Enc_UMBRA() = encrypted so only Umbra&#8217;s MXE can decrypt it. Enc_ARCRYPT() = encrypted so only ARCRYPT&#8217;s MXE can decrypt it.
-          </text>
-        </svg>
-      </div>
-
-      <div className="surface-strong flex flex-col justify-center p-6 md:p-8">
-        <div className="text-xs uppercase tracking-[0.35em] text-[var(--muted)]">
-          Step {step + 1} of {diagramSteps.length}
-        </div>
-        <h4 className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)]">{active.title}</h4>
-        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{active.body}</p>
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={() => setStep((s) => (s + diagramSteps.length - 1) % diagramSteps.length)}
-            className="btn text-xs font-semibold uppercase tracking-[0.2em]"
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep((s) => (s + 1) % diagramSteps.length)}
-            className="btn btn-primary text-xs font-semibold uppercase tracking-[0.2em]"
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const capabilities: { title: string; body: string }[] = [
   { title: "First-price", body: "Highest bidder wins, pays their own bid." },
   { title: "Vickrey", body: "Highest bidder wins, pays the second-highest bid." },
@@ -1129,48 +857,17 @@ const teamMembers: { name: string; role: string }[] = [
 
 export default function HomePage() {
   const [showTitle, setShowTitle] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
-  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setShowTitle(true), 150);
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    const video = heroVideoRef.current;
-    if (!video) return;
-    video.muted = true;
-    video.setAttribute("muted", "");
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {});
-    }
-  }, []);
-
   return (
     <main className="page-shell min-h-[100svh] overflow-x-hidden">
       {/* HERO */}
       <section className="page-section relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-hidden py-20 md:py-28">
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <video
-            ref={heroVideoRef}
-            autoPlay
-            muted
-            loop
-            playsInline
-            disablePictureInPicture
-            disableRemotePlayback
-            preload="auto"
-            aria-hidden="true"
-            tabIndex={-1}
-            controlsList="nodownload nofullscreen noremoteplayback"
-            className="pointer-events-none h-full w-full object-cover brightness-[0.55] contrast-125"
-          >
-            <source src="/backdrop.mp4" type="video/mp4" />
-          </video>
-          <div className="absolute inset-0 bg-black/40" />
-        </div>
+        <div className="absolute inset-0 z-0 overflow-hidden bg-black" />
 
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-6 text-center">
           <div
@@ -1223,6 +920,14 @@ Preview closed &middot; Alpha next &middot; Devnet
             >
               See it in action
             </a>
+            <a
+              href="https://www.youtube.com/watch?v=y2xpd_ST2ZY"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn text-sm font-semibold uppercase tracking-[0.2em] md:text-base"
+            >
+              Watch the demo
+            </a>
             <Link href="/docs" className="btn text-sm font-semibold uppercase tracking-[0.2em] md:text-base">
               Read the docs
             </Link>
@@ -1243,9 +948,9 @@ Preview closed &middot; Alpha next &middot; Devnet
               Sell one item. Get its real price.
             </h2>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--muted)] md:text-2xl md:leading-10">
-              List anything you only have one of: a painting, a signed card, a rare collectible, a piece
-              of DAO treasury. People bid without seeing each other&rsquo;s offers. When the auction
-              closes, the highest bidder wins and pays, everyone else gets refunded automatically.
+              List anything you only have one of: a painting, a signed card, a piece of DAO treasury.
+              People bid without seeing each other&rsquo;s offers. The highest bid wins and pays,
+              everyone else gets refunded automatically.
             </p>
           </Reveal>
 
@@ -1408,9 +1113,9 @@ Preview closed &middot; Alpha next &middot; Devnet
               One item, one winner
             </h2>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--muted)] md:text-2xl md:leading-10">
-              This isn&rsquo;t for token launches or fundraises, plenty of platforms already do that well.
-              It&rsquo;s for the other kind of sale: you have exactly one thing, and you want its real
-              price without a crowd watching each other&rsquo;s offers.
+              Not for token launches or fundraises, plenty of platforms do that already. This is for
+              the other kind of sale: you have exactly one thing, and you want its real price without
+              a crowd watching each other&rsquo;s offers.
             </p>
           </Reveal>
 
@@ -1468,133 +1173,12 @@ Preview closed &middot; Alpha next &middot; Devnet
         </span>
       </div>
 
-      {/* HOW IT WORKS */}
-      <section id="how-it-works" className="page-section border-t border-[var(--line)] px-6 py-16 md:py-20">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <Eyebrow n="07" label="How it works" />
-            <h2 className="mt-4 font-serif text-5xl font-black italic leading-[0.95] tracking-tight text-[var(--foreground)] md:text-7xl">
-              Encrypted from the first click to the last reveal
-            </h2>
-            <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--muted)] md:text-2xl md:leading-10">
-              Three pieces of cryptography work together so that a bid amount is never visible in
-              plaintext, anywhere, at any point. Not to other bidders, not to validators, not to us.
-              As far as we know, nobody has combined MPC-computed auctions with encrypted, Umbra-shielded
-              bid escrows before. That combination is what ARCRYPT actually is.
-            </p>
-          </Reveal>
-
-          <div className="mt-14 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-            <Reveal>
-              <div className="surface flex h-full flex-col gap-3 p-2">
-                {flowSteps.map((step, i) => {
-                  const active = i === activeStep;
-                  return (
-                    <button
-                      key={step.n}
-                      type="button"
-                      onClick={() => setActiveStep(i)}
-                      className={`group flex items-center gap-4 border p-4 text-left transition duration-300 ${
-                        active ? "card-active" : "surface surface-hover"
-                      }`}
-                    >
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center border text-sm font-black ${
-                          active
-                            ? "bg-accent text-black"
-                            : "border-[var(--line)] bg-[var(--background)] text-[var(--muted)]"
-                        }`}
-                      >
-                        {step.n}
-                      </div>
-                      <div className="min-w-0">
-                        <div
-                          className={`text-sm font-semibold ${
-                            active ? "text-[var(--foreground)]" : "text-[var(--muted)] group-hover:text-white"
-                          }`}
-                        >
-                          {step.title}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </Reveal>
-
-            <Reveal>
-              <div className="surface-strong flex h-full flex-col justify-center p-8 md:p-10">
-                <div className="text-xs uppercase tracking-[0.35em] text-[var(--muted)]">
-                  Step {activeStep + 1} of {flowSteps.length}
-                </div>
-                <h3 className="mt-4 text-3xl font-black tracking-tight text-[var(--foreground)] md:text-4xl">
-                  {flowSteps[activeStep].title}
-                </h3>
-                <p className="mt-4 text-base leading-7 text-[var(--muted)] md:text-lg">
-                  {flowSteps[activeStep].body}
-                </p>
-
-                <div className="mt-8 flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep((s) => (s + flowSteps.length - 1) % flowSteps.length)}
-                    className="btn text-sm font-semibold uppercase tracking-[0.2em]"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep((s) => (s + 1) % flowSteps.length)}
-                    className="btn btn-primary text-sm font-semibold uppercase tracking-[0.2em]"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-
-          <Reveal className="mt-14">
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="card p-6">
-                <div className="text-[10px] uppercase tracking-[0.3em] text-accent">Solana program</div>
-                <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-                  Owns auction state, settlement, and every instruction that moves an asset or a fee.
-                </p>
-              </div>
-              <div className="card p-6">
-                <div className="text-[10px] uppercase tracking-[0.3em] text-accent">Umbra</div>
-                <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-                  A shielded pool ARCRYPT CPIs into so escrow balances stay hidden, not just encrypted.
-                </p>
-              </div>
-              <div className="card p-6">
-                <div className="text-[10px] uppercase tracking-[0.3em] text-accent">Arcium MPC</div>
-                <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-                  Compares bids as ciphertext, split across independent nodes so no one node sees a full bid.
-                </p>
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal className="mt-14">
-            <div className="mb-6">
-              <div className="text-[10px] uppercase tracking-[0.3em] text-accent">Under the hood</div>
-              <h3 className="mt-2 text-2xl font-black tracking-tight text-[var(--foreground)] md:text-3xl">
-                The actual CPI handoff between ARCRYPT and Umbra
-              </h3>
-            </div>
-            <FlowchartDiagram />
-          </Reveal>
-        </div>
-      </section>
-
       {/* CODE SHOWCASE */}
       <section className="page-section relative overflow-hidden border-t border-[var(--line)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(204,154,77,0.10),transparent_50%)]" />
 
         <div className="relative mx-auto max-w-5xl px-6 pt-16 md:pt-20">
-          <Eyebrow n="08" label="The SDK" />
+          <Eyebrow n="07" label="The SDK" />
           <h2 className="mt-4 max-w-3xl font-serif text-4xl font-black italic leading-[0.95] tracking-tight text-[var(--foreground)] md:text-6xl">
             A super simple SDK
           </h2>
@@ -1700,7 +1284,7 @@ Preview closed &middot; Alpha next &middot; Devnet
       <section id="status" className="page-section border-t border-[var(--line)]">
         <div className="mx-auto max-w-6xl px-6 pt-16 md:pt-20">
           <Reveal>
-            <Eyebrow n="09" label="Status" />
+            <Eyebrow n="08" label="Status" />
             <h2 className="mt-4 font-serif text-5xl font-black italic leading-[0.95] tracking-tight text-[var(--foreground)] md:text-7xl">
               The preview is over. Alpha is next.
             </h2>
@@ -1757,7 +1341,7 @@ Preview closed &middot; Alpha next &middot; Devnet
       <section id="source" className="page-section border-t border-[var(--line)] px-6 py-16 md:py-20">
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <Eyebrow n="10" label="Source available" />
+            <Eyebrow n="09" label="Source available" />
           </Reveal>
 
           <Reveal className="mt-6">

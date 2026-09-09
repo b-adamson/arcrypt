@@ -262,7 +262,7 @@ export default function NftCollectionForm({ onDone }: Props) {
             />
           </Field>
 
-          <Field label="Collection image" hint="Optional — shown on the collection card (max 5 MB)">
+          <Field label="Collection image" hint="Optional, shown on the collection card (max 5 MB)">
             <input
               type="file"
               accept="image/*"
@@ -329,7 +329,7 @@ export default function NftCollectionForm({ onDone }: Props) {
                 />
               </Field>
 
-              <Field label="Image" hint="Optional — max 5 MB">
+              <Field label="Image" hint="Optional, max 5 MB">
                 <input
                   type="file"
                   accept="image/*"

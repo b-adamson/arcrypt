@@ -194,7 +194,7 @@ Check it out here: http://arcrypt.bid/bid?auctionPk=<will be filled after creati
                 <option value="">Select treasury wallet</option>
                 {treasuryGroups.map((group) => (
                   <option key={group.nativeTreasury} value={group.nativeTreasury}>
-                    {group.nativeTreasury} — {group.tokenAccounts.length} ATA(s)
+                    {group.nativeTreasury} ({group.tokenAccounts.length} ATA(s))
                   </option>
                 ))}
               </select>
@@ -210,7 +210,7 @@ Check it out here: http://arcrypt.bid/bid?auctionPk=<will be filled after creati
                 {(treasuryGroups.find((g) => g.nativeTreasury === selectedTreasuryGroup)?.tokenAccounts ?? []).map(
                   (row) => (
                     <option key={row.pubkey} value={row.pubkey}>
-                      {row.pubkey} — mint {row.mint} — balance {row.uiAmountString}
+                      {row.pubkey} (mint {row.mint}, balance {row.uiAmountString})
                     </option>
                   )
                 )}
