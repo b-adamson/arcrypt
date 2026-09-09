@@ -893,7 +893,7 @@ export default function HomePage() {
             aria-hidden="true"
             tabIndex={-1}
             controlsList="nodownload nofullscreen noremoteplayback"
-            className="pointer-events-none h-full w-full scale-110 object-cover opacity-40 blur-2xl brightness-[0.6] contrast-110"
+            className="pointer-events-none h-full w-full scale-110 object-cover opacity-40 blur-lg brightness-[0.6] contrast-110"
           >
             <source src="/backdrop.mp4" type="video/mp4" />
           </video>
