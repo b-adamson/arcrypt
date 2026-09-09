@@ -857,17 +857,48 @@ const teamMembers: { name: string; role: string }[] = [
 
 export default function HomePage() {
   const [showTitle, setShowTitle] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setShowTitle(true), 150);
     return () => clearTimeout(t);
   }, []);
 
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.setAttribute("muted", "");
+    video.playbackRate = 0.6;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  }, []);
+
   return (
     <main className="page-shell min-h-[100svh] overflow-x-hidden">
       {/* HERO */}
       <section className="page-section relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-hidden py-20 md:py-28">
-        <div className="absolute inset-0 z-0 overflow-hidden bg-black" />
+        <div className="absolute inset-0 z-0 overflow-hidden bg-black">
+          <video
+            ref={heroVideoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            disableRemotePlayback
+            preload="auto"
+            aria-hidden="true"
+            tabIndex={-1}
+            controlsList="nodownload nofullscreen noremoteplayback"
+            className="pointer-events-none h-full w-full scale-110 object-cover opacity-40 blur-2xl brightness-[0.6] contrast-110"
+          >
+            <source src="/backdrop.mp4" type="video/mp4" />
+          </video>
+          <div className="absolute inset-0 bg-black/50" />
+        </div>
 
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-6 text-center">
           <div
