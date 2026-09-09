@@ -851,8 +851,12 @@ const notBuiltItems = [
   "Third-party asset adapters",
 ];
 
-const teamMembers: { name: string; role: string }[] = [
-  { name: "arcrypt", role: "Oxford, Electrical Engineering" },
+const teamMembers: { name: string; role: string; linkedin: string }[] = [
+  {
+    name: "arcrypt",
+    role: "Oxford, Electrical Engineering",
+    linkedin: "https://www.linkedin.com/in/billy-adamson-5a89992a7/",
+  },
 ];
 
 export default function HomePage() {
@@ -1031,9 +1035,20 @@ Preview closed &middot; Alpha next &middot; Devnet
             {teamMembers.map((member, i) => (
               <Reveal key={member.name} delayMs={i * 100}>
                 <div className="flex flex-col justify-between gap-1 border-b border-[var(--line)] py-6 sm:flex-row sm:items-baseline">
-                  <div className="text-2xl font-bold tracking-tight text-[var(--foreground)] md:text-3xl">
+                  <a
+                    href={member.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--foreground)] hover:text-accent md:text-3xl"
+                  >
                     {member.name}
-                  </div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45Z" />
+                      </svg>
+                      LinkedIn
+                    </span>
+                  </a>
                   <div className="text-sm text-[var(--muted)]">{member.role}</div>
                 </div>
               </Reveal>
