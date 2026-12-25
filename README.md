@@ -1,10 +1,8 @@
 # ARCRYPT
 
-**We're entering alpha.** Everything below describes the deprecated preview edition.
+The code is unaudited and was mostly AI-written. Do not use it with real funds.
 
-**Join us at [arcrypt.bid](https://arcrypt.bid)**
-
-ARCRYPT is an upcoming sealed-bid auction platform on Solana. It lets sellers auction tokens, NFTs, or metadata-only assets without exposing competing bids on-chain, helping prevent front-running, MEV, and other forms of bid leakage. Bid amounts are processed privately through Arcium MPC, while settlement still happens transparently on Solana. For the first time ever we leverage UMBRA to conceal committed bid escrows on chain, as well as hiding the same bid amount transmitted to Arcium MXE. 
+ARCRYPT is a prototype sealed-bid auction platform on Solana. It lets sellers auction tokens, NFTs, or metadata-only assets without exposing competing bids on-chain, helping prevent front-running, MEV, and other forms of bid leakage. Bid amounts are processed privately through Arcium MPC, while settlement still happens transparently on Solana. It uses UMBRA to conceal committed bid escrows on chain, as well as hiding the same bid amount transmitted to Arcium MXE. 
 
 Twitter (X): https://x.com/arcrypt_bid
 
@@ -191,13 +189,13 @@ There are many functions for placing bids. `place_bid` is called by the client a
 
 3. **Determine winner privately** Called automatically. Click Refresh if you cannot see it. 
 4. **Finalize settlement** Called automatically. Click Refresh if you cannot see it. 
-5. **Creator usdc claim and raydium pool creation** Called manually. See roadmap.
+5. **Creator usdc claim and raydium pool creation** Called manually.
 
 Currently, withdrawals of winner tokens and refunds go to the user public ATA, as this does not need to be encrypted. 
 
 ## Example SDK usage
 
-The arcrypt.bid website uses the arcrypt sdk extensively to make auctions. 
+The website client uses the arcrypt sdk extensively to make auctions. 
 
 ```ts
 import { PublicKey } from "@solana/web3.js";
@@ -248,20 +246,8 @@ On devnet we are deployed at
 * Make sure your Solana CLI points to the local validator when testing locally.
 * If bid settlement fails, confirm that the auction has ended and the correct settlement instruction is being used.
 * Make sure, if testing in localnet, you have ARCIUM_CLUSTER_OFFSET=0 specified as a client environment variable. The SDK will default to 0 (localnet). The devnet program is deployed at 456
-* Make sure the pool has enough USDC and/or the creator has enough devnet SOL to make the pool (See roadmap)
+* Make sure the pool has enough USDC and/or the creator has enough devnet SOL to make the pool
 * Do not be scared by stack offsets on the arcium build process. They are entirely due to the umbra functions called from codema and not our own Arcrypt code. Use `<Box>` to make acounts more space-efficient if needed. 
-
-## Roadmap
-
-Planned and in-progress areas include:
-
-* Expand token mode. Right now we are focusing on NFTs as its the easiest to do, but once we can get many bids setup we can enable uniform auctions for many winners. We may deprecate token mode if this is not feasible. NFTs are a valuable unlock and we want to deliver it, since this is the only possible way to run a sealed nft auction. 
-* On-chain CPI into Raydium so off-chain worker can auto create the Raydium pool, using liquidity from the auction to cover tx fees in token mode. 
-* Move instructions out of API. This is currently due to the arcium ts package pulling backend only imports which Next.js complains about.
-* Upgrade SDK support for fine grain txs and better callbacks on the encrypted bid placement.
-* Make async tx signs appear as just one wallet sign for supported wallets. place_bid will eventually be just one sign. 
-* UI Overhaul
-* **Mainnet Launch this Summer**
 
 ## License
 

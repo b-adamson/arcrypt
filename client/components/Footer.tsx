@@ -23,15 +23,6 @@ export default function Footer() {
           <span className="text-white font-medium">Social</span>
 
           <a
-            href="https://github.com/b-adamson/arcrypt"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkStyle}
-          >
-            GitHub
-          </a>
-
-          <a
             href="https://x.com/arcrypt_bid"
             target="_blank"
             rel="noopener noreferrer"

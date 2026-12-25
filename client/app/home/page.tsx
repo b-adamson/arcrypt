@@ -254,49 +254,6 @@ function ApplicationsList() {
   );
 }
 
-function GitHubPanel({ repo }: { repo: string }) {
-  const [stars, setStars] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(`https://api.github.com/repos/${repo}`, {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        const data = await res.json();
-        if (!cancelled) setStars(data.stargazers_count ?? 0);
-      } catch {
-        // silently fall back to no count
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [repo]);
-
-  return (
-    <a
-      href={`https://github.com/${repo}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group inline-flex items-center gap-3 border border-[var(--line-strong)] bg-[var(--surface-2)] px-5 py-3 transition hover:border-accent"
-    >
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" className="shrink-0 text-[var(--foreground)]">
-        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
-      </svg>
-      <span className="text-sm font-semibold text-[var(--foreground)] group-hover:text-accent">{repo}</span>
-      <span className="flex items-center gap-1 border-l border-[var(--line)] pl-3 text-sm text-[var(--muted)]">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" className="text-accent">
-          <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.79L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.192-3.047-2.97a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
-        </svg>
-        {stars ?? "…"}
-      </span>
-    </a>
-  );
-}
-
 function BidPreview() {
   const [encrypted, setEncrypted] = useState(true);
   const [timeLeft, setTimeLeft] = useState(8117);
@@ -851,14 +808,6 @@ const notBuiltItems = [
   "Third-party asset adapters",
 ];
 
-const teamMembers: { name: string; role: string; linkedin: string }[] = [
-  {
-    name: "arcrypt",
-    role: "Oxford, Electrical Engineering",
-    linkedin: "https://www.linkedin.com/in/billy-adamson-5a89992a7/",
-  },
-];
-
 export default function HomePage() {
   const [showTitle, setShowTitle] = useState(false);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -1021,41 +970,14 @@ Preview closed &middot; Alpha next &middot; Devnet
         </div>
       </section>
 
-      {/* TEAM / CONTACT */}
+      {/* CONTACT */}
       <section className="page-section border-t border-[var(--line)] px-6 py-16 md:py-20">
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <Eyebrow n="03" label="Who's behind it" />
-            <h2 className="mt-4 font-serif text-5xl font-black italic leading-[0.95] tracking-tight text-[var(--foreground)] md:text-7xl">
-              Created by an Oxford electrical engineering undergraduate
-            </h2>
+            <Eyebrow n="03" label="Contact" />
           </Reveal>
 
-          <div className="mt-14 border-t border-[var(--line)]">
-            {teamMembers.map((member, i) => (
-              <Reveal key={member.name} delayMs={i * 100}>
-                <div className="flex flex-col justify-between gap-1 border-b border-[var(--line)] py-6 sm:flex-row sm:items-baseline">
-                  <a
-                    href={member.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--foreground)] hover:text-accent md:text-3xl"
-                  >
-                    {member.name}
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45Z" />
-                      </svg>
-                      LinkedIn
-                    </span>
-                  </a>
-                  <div className="text-sm text-[var(--muted)]">{member.role}</div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal className="mt-16 border-t border-[var(--line)] pt-10">
+          <Reveal className="mt-6">
             <div>
               <div className="text-[10px] uppercase tracking-[0.3em] text-[var(--muted)]">Twitter</div>
               <a
@@ -1381,19 +1303,6 @@ Preview closed &middot; Alpha next &middot; Devnet
             </div>
           )}
         </PinWrapper>
-      </section>
-
-      {/* SOURCE AVAILABLE */}
-      <section id="source" className="page-section border-t border-[var(--line)] px-6 py-16 md:py-20">
-        <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <Eyebrow n="09" label="Source available" />
-          </Reveal>
-
-          <Reveal className="mt-6">
-            <GitHubPanel repo="b-adamson/arcrypt" />
-          </Reveal>
-        </div>
       </section>
 
     </main>
