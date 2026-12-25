@@ -904,14 +904,6 @@ Preview closed &middot; Alpha next &middot; Devnet
             >
               See it in action
             </a>
-            <a
-              href="https://www.youtube.com/watch?v=y2xpd_ST2ZY"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn text-sm font-semibold uppercase tracking-[0.2em] md:text-base"
-            >
-              Watch the demo
-            </a>
             <Link href="/docs" className="btn text-sm font-semibold uppercase tracking-[0.2em] md:text-base">
               Read the docs
             </Link>
